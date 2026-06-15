@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ball Fight - 참격 길이 상승 패치</title>
+    <title>Ball Fight - 범위 및 길이 극대화 패치</title>
     <style>
         body {
             margin: 0;
@@ -97,20 +97,20 @@
             <div class="team-select red">
                 <h3 style="color: #ff4757; margin: 0;">RED TEAM</h3>
                 <select id="redCharSelect">
-                    <option value="laser">레이저 마스터 (6초 주기 / 0.5초 경고 후 3갈래)</option>
+                    <option value="laser">레이저 마스터 (6초 주기 / 각도 40도 광역 레이저 버프)</option>
                     <option value="sword">소드 마스터 (대형 검 두께 상향 / 스킬시 이속&검속 2배)</option>
                     <option value="dash">대시 마스터 (5초 주기 돌진 대미지 8 / 고유패시브 충돌 대미지 5)</option>
-                    <option value="slash">슬래시 마스터 (8초 주기 / 참격 길이 상승 패치! / 개당 대미지 2)</option>
+                    <option value="slash">슬래시 마스터 (8초 주기 / 거대 참격 길이 극대화 패치!)</option>
                 </select>
             </div>
             
             <div class="team-select blue">
                 <h3 style="color: #1e90ff; margin: 0;">BLUE TEAM</h3>
                 <select id="blueCharSelect">
-                    <option value="laser">레이저 마스터 (6초 주기 / 0.5초 경고 후 3갈래)</option>
+                    <option value="laser">레이저 마스터 (6초 주기 / 각도 40도 광역 레이저 버프)</option>
                     <option value="sword">소드 마스터 (대형 검 두께 상향 / 스킬시 이속&검속 2배)</option>
                     <option value="dash">대시 마스터 (5초 주기 돌진 대미지 8 / 고유패시브 충돌 대미지 5)</option>
-                    <option value="slash">슬래시 마스터 (8초 주기 / 참격 길이 상승 패치! / 개당 대미지 2)</option>
+                    <option value="slash">슬래시 마스터 (8초 주기 / 거대 참격 길이 극대화 패치!)</option>
                 </select>
             </div>
         </div>
@@ -147,7 +147,7 @@ class SlashProjectile {
         this.vx = Math.cos(angle) * this.speed;
         this.vy = Math.sin(angle) * this.speed;
         this.angle = angle;
-        this.radius = 22; // --- [수정] 길이가 늘어난 만큼 피격 판정 반경 상향 (기존 12) ---
+        this.radius = 45; // --- [수정] 참격이 엄청나게 거대해진 만큼 판정 크기도 45로 상향 ---
         this.ownerTeam = ownerTeam;
         this.damage = 2; 
         this.active = true;
@@ -155,7 +155,7 @@ class SlashProjectile {
     update() {
         this.x += this.vx;
         this.y += this.vy;
-        if (this.x < -80 || this.x > canvas.width + 80 || this.y < -80 || this.y > 650) {
+        if (this.x < -150 || this.x > canvas.width + 150 || this.y < -150 || this.y > 650) {
             this.active = false;
         }
     }
@@ -164,13 +164,13 @@ class SlashProjectile {
         ctx.translate(this.x, this.y);
         ctx.rotate(this.angle);
         ctx.shadowColor = teamColors[this.ownerTeam];
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = 15;
         ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 6; // --- [수정] 선 두께 강화 (기존 4) ---
+        ctx.lineWidth = 8; // --- [수정] 선 두께를 8로 늘려 존재감 부여 ---
         
         ctx.beginPath();
-        // --- [수정] arc의 반지름을 20에서 40으로 늘려 참격의 가로 길이를 대폭 상승시킴 ---
-        ctx.arc(0, 0, 40, -Math.PI/3, Math.PI/3);
+        // --- [수정] 호의 반지름을 40에서 85로 대폭 상승시켜 압도적인 대형 참격으로 구현 ---
+        ctx.arc(0, 0, 85, -Math.PI/3, Math.PI/3);
         ctx.stroke();
         ctx.restore();
     }
@@ -297,24 +297,20 @@ class Ball {
                 ctx.lineWidth = 3;
                 ctx.setLineDash([4, 4]);
                 ctx.beginPath();
-                ctx.arc(this.laserTargetX, this.laserTargetY, BALL_RADIUS, 0, Math.PI * 2);
+                // 조준선 범위 가시성 패치
+                ctx.arc(this.laserTargetX, this.laserTargetY, BALL_RADIUS + 20, 0, Math.PI * 2);
                 ctx.stroke();
                 ctx.setLineDash([]);
-                
-                ctx.fillStyle = '#ff4757';
-                ctx.beginPath();
-                ctx.arc(this.laserTargetX, this.laserTargetY, 5, 0, Math.PI * 2);
-                ctx.fill();
             }
             else if (this.laserStage === 'firing' && this.laserActiveFrame > 0) {
                 this.laserAngles.forEach(angle => {
                     ctx.save();
                     ctx.strokeStyle = '#fff';
-                    ctx.lineWidth = this.laserActiveFrame * 2.5; 
+                    ctx.lineWidth = this.laserActiveFrame * 3.5; 
                     ctx.shadowColor = this.color;
-                    ctx.shadowBlur = 25;
+                    ctx.shadowBlur = 30;
                     
-                    const length = 1200;
+                    const length = 1500;
                     const endX = this.x + Math.cos(angle) * length;
                     const endY = this.y + Math.sin(angle) * length;
 
@@ -413,7 +409,9 @@ class Ball {
                     this.laserActiveFrame = 12; 
                     
                     const baseAngle = Math.atan2(this.laserTargetY - this.y, this.laserTargetX - this.x);
-                    const spread = 18 * (Math.PI / 180); 
+                    
+                    // --- [수정] 3갈래 레이저 사이의 분산 사잇각도를 기존 18도에서 40도(0.7라디안)로 대폭 확장 ---
+                    const spread = 40 * (Math.PI / 180); 
                     this.laserAngles = [baseAngle, baseAngle - spread, baseAngle + spread];
 
                     if (target && target.hp > 0) {
